@@ -1,7 +1,7 @@
 """Lancer : python -m unittest   (depuis le dossier pc-deals)"""
 import unittest
 
-from pc_deals import charger_prix, detecter, evaluer, extraire_annonces
+from pc_deals import analyser, charger_prix, detecter, evaluer, extraire_annonces, message_discord
 
 PRIX = charger_prix()
 
@@ -20,12 +20,15 @@ class TestDetection(unittest.TestCase):
 
     def test_pas_de_confusion(self):
         self.assertEqual(detecter("PC RTX 3060 Ti", PRIX)["gpu"], "rtx 3060 ti")
-        self.assertIsNone(detecter("PC GTX 1650 i5 9400f", PRIX)["gpu"])
+        self.assertIsNone(detecter("PC GTX 970 i5 9400f", PRIX)["gpu"])
         self.assertIsNone(detecter("PC RX 5600 XT", PRIX)["cpu"])  # pas un Ryzen 5600
         self.assertIsNone(detecter("PC gamer 580 €", PRIX)["gpu"])  # un prix n'est pas une RX 580
         self.assertEqual(detecter("PC RX580 8Go", PRIX)["gpu"], "rx 580")
         self.assertEqual(detecter("PC GTX 1660 Super", PRIX)["gpu"], "gtx 1660 super")
-        self.assertIsNone(detecter("PC GTX 1660 Ti", PRIX)["gpu"])
+        self.assertEqual(detecter("PC GTX 1660 Ti", PRIX)["gpu"], "gtx 1660 ti")
+        self.assertEqual(detecter("PC GTX 1660 6Go", PRIX)["gpu"], "gtx 1660")
+        self.assertEqual(detecter("PC RTX 2070 Super", PRIX)["gpu"], "rtx 2070 super")
+        self.assertEqual(detecter("PC RTX 2070", PRIX)["gpu"], "rtx 2070")
 
 
 class TestScore(unittest.TestCase):
@@ -50,6 +53,23 @@ class TestScore(unittest.TestCase):
         r = evaluer(self.annonce("PC HP Omen RTX 3070 ancienne rig de minage", 200), PRIX)
         self.assertEqual(len(r["alertes"]), 3)  # marque, minage, processeur inconnu
         self.assertEqual(r["score"], round(100 * (1 - 200 / 470)) - 30)
+
+
+class TestVeille(unittest.TestCase):
+    def annonce(self, titre, prix):
+        return {"id": "1", "lien": "x", "titre": titre, "prix": prix, "description": ""}
+
+    def test_veille(self):
+        r = analyser(self.annonce("Ecran MSI 27 pouces 144 Hz", 60), PRIX)
+        self.assertEqual((r["veille"], r["prix_max"]), ("écran 144hz", 90))
+        self.assertIn("Veille", str(message_discord(r)))
+        self.assertIsNone(analyser(self.annonce("Ecran 144Hz", 120), PRIX))      # trop cher
+        self.assertIsNone(analyser(self.annonce("Souris gamer HS", 5), PRIX))     # en panne
+        self.assertIsNone(analyser(self.annonce("Bureau en bois", 20), PRIX))     # rien à voir
+
+    def test_pc_prioritaire(self):
+        r = analyser(self.annonce("PC gamer RTX 3060 Ryzen 5 5600 + clavier razer", 300), PRIX)
+        self.assertNotIn("veille", r)
 
 
 class TestEmail(unittest.TestCase):

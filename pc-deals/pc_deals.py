@@ -69,7 +69,7 @@ def motif(nom):
 
 
 def charger_prix(chemin=ICI / "prix.csv"):
-    prix = {"gpu": {}, "cpu": {}}
+    prix = {"gpu": {}, "cpu": {}, "veille": {}}
     with open(chemin, encoding="utf-8") as f:
         for ligne in csv.reader((l for l in f if not l.startswith("#")), delimiter=";"):
             if len(ligne) != 3 or ligne[0] == "type":
@@ -113,6 +113,24 @@ def evaluer(annonce, prix, seuil=0.70, cout_upgrade=50):
     score = round(100 * (1 - ratio)) - 10 * len(alertes)
     return {**annonce, **pieces, "revente": revente, "marge": revente - annonce["prix"] - cout_upgrade,
             "score": max(0, min(100, score)), "alertes": alertes}
+
+
+def veiller(annonce, prix):
+    """Mode simple pour écrans, périphériques, etc. : un mot-clé de la veille + un prix maximum, sans calcul de marge."""
+    norm = normaliser(f"{annonce['titre']} {annonce.get('description', '')}")
+    if annonce.get("prix") is None or any(contient(norm, m) for m in EXCLUS):
+        return None
+    colle = norm.replace(" ", "")  # "144 Hz" et "144hz" comptent pareil
+    trouves = [(maxi, nom) for nom, maxi in prix["veille"].items()
+               if annonce["prix"] <= maxi and all(mot in colle for mot in normaliser(nom).split())]
+    if not trouves:
+        return None
+    maxi, nom = max(trouves)
+    return {**annonce, "veille": nom, "prix_max": maxi, "score": round(100 * (1 - annonce["prix"] / maxi))}
+
+
+def analyser(annonce, prix, seuil=0.70, cout_upgrade=50):
+    return evaluer(annonce, prix, seuil, cout_upgrade) or veiller(annonce, prix)
 
 
 # ---------- Lecture des emails ----------
@@ -208,6 +226,12 @@ def lire_gmail(env, marquer_lu):
 # ---------- Discord ----------
 
 def message_discord(a):
+    if "veille" in a:
+        return {"embeds": [{
+            "title": a["titre"][:250], "url": a["lien"], "description": a["description"][:1000], "color": 0x3498DB,
+            "fields": [{"name": "Prix", "value": f"{a['prix']} €", "inline": True},
+                       {"name": "Veille", "value": f"{a['veille']} (max {a['prix_max']} €)", "inline": True}],
+        }]}
     couleur = 0x2ECC71 if a["score"] >= 45 else 0xF1C40F
     champs = [
         {"name": "Prix", "value": f"{a['prix']} €", "inline": True},
@@ -267,11 +291,11 @@ def main(args):
         annonces, fini = lire_gmail(env, marquer_lu=not essai)
 
     print(f"{len(annonces)} annonce(s) trouvée(s) dans les emails")
-    bonnes = [r for a in annonces if a["id"] not in vus and (r := evaluer(a, prix, seuil, cout))]
+    bonnes = [r for a in annonces if a["id"] not in vus and (r := analyser(a, prix, seuil, cout))]
     bonnes.sort(key=lambda a: a["score"], reverse=True)
     for a in annonces:
         if essai:
-            r = evaluer(a, prix, seuil, cout)
+            r = analyser(a, prix, seuil, cout)
             print(f"- {a['titre']} | {a['prix']} € | {'RETENUE score ' + str(r['score']) if r else 'ignorée'}")
     for a in bonnes:
         if essai:

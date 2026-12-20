@@ -10,14 +10,36 @@ gpu;rtx 4060;210
 gpu;rx 6700 xt;210
 gpu;rx 6650 xt;170
 gpu;rx 6600;140
+gpu;rtx 2070 super;190
+gpu;rtx 2070;160
+gpu;rtx 2060 super;150
 gpu;rtx 2060;120
+gpu;gtx 1080;130
+gpu;gtx 1660 ti;100
 gpu;gtx 1660 super;90
+gpu;gtx 1660;80
 gpu;gtx 1070;80
 gpu;rx 580;60
+gpu;gtx 1650;55
 gpu;gtx 1060;50
+gpu;rx 570;45
 cpu;ryzen 5 5600;80
 cpu;ryzen 5 3600;50
 cpu;i5 12400f;90
 cpu;i5 10400f;50
 # Processeur non trouvé dans l'annonce : on compte une valeur prudente.
 cpu;inconnu;40
+# Veille : écrans, périphériques, PC de bureau à transformer. Posté si le mot-clé est dans l'annonce
+# et si le prix est inférieur ou égal au prix indiqué (prix d'achat maximum, sans calcul de marge).
+veille;écran 144hz;90
+veille;écran 165hz;110
+veille;écran gamer;90
+veille;clavier mécanique;40
+veille;clavier gamer;30
+veille;souris gamer;25
+veille;casque gamer;30
+veille;logitech g pro;50
+veille;razer;40
+veille;optiplex;80
+veille;elitedesk;80
+veille;thinkcentre;80

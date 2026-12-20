@@ -46,6 +46,7 @@ schtasks /Create /SC MINUTE /MO 20 /TN "PC Deals" /TR "pyw C:\Users\TOI\first_co
 
 ## Régler l'outil
 - **`prix.csv`** : les prix de revente. Les valeurs de départ sont **à vérifier**, corrige-les avec tes vraies ventes. Pour ajouter une carte graphique, ajoute une ligne, par exemple `gpu;rx 6600 xt;160`.
+- **La veille** (en bas de `prix.csv`) : pour les écrans, périphériques et PC de bureau à transformer. Une ligne `veille;mot-clé;prix maximum` : toute annonce qui contient le mot-clé à ce prix ou moins est postée sur Discord en bleu, sans calcul de marge. Pense à créer l'alerte Leboncoin correspondante.
 - **`.env`** : `SEUIL` (0.70 = 70 %) et `COUT_UPGRADE` (coût moyen de tes améliorations par PC).
 - **Calcul** : revente estimée = base + carte graphique + processeur. Marge = revente − prix − coût des améliorations. Score = pourcentage d'économie par rapport à la revente, moins 10 points par point à vérifier.
 
