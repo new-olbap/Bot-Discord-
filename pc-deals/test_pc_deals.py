@@ -1,0 +1,72 @@
+"""Lancer : python -m unittest   (depuis le dossier pc-deals)"""
+import unittest
+
+from pc_deals import charger_prix, detecter, evaluer, extraire_annonces
+
+PRIX = charger_prix()
+
+
+class TestDetection(unittest.TestCase):
+    def test_ecritures_variees(self):
+        cas = {
+            "PC Gamer RTX 3060 Ryzen 5 5600 16Go": ("rtx 3060", "ryzen 5 5600"),
+            "pc gamer rtx3060ti r5 3600": ("rtx 3060 ti", "ryzen 5 3600"),
+            "Tour gaming i5-12400F + RX 6700XT": ("rx 6700 xt", "i5 12400f"),
+            "PC fortnite 3070 / intel core i5 10400f": ("rtx 3070", "i5 10400f"),
+            "Ordi gamer Ryzen 5600X RTX 4060": ("rtx 4060", "ryzen 5 5600"),
+        }
+        for texte, (gpu, cpu) in cas.items():
+            self.assertEqual(detecter(texte, PRIX), {"gpu": gpu, "cpu": cpu}, texte)
+
+    def test_pas_de_confusion(self):
+        self.assertEqual(detecter("PC RTX 3060 Ti", PRIX)["gpu"], "rtx 3060 ti")
+        self.assertIsNone(detecter("PC GTX 1650 i5 9400f", PRIX)["gpu"])
+        self.assertIsNone(detecter("PC RX 5600 XT", PRIX)["cpu"])  # pas un Ryzen 5600
+        self.assertIsNone(detecter("PC gamer 580 €", PRIX)["gpu"])  # un prix n'est pas une RX 580
+        self.assertEqual(detecter("PC RX580 8Go", PRIX)["gpu"], "rx 580")
+        self.assertEqual(detecter("PC GTX 1660 Super", PRIX)["gpu"], "gtx 1660 super")
+        self.assertIsNone(detecter("PC GTX 1660 Ti", PRIX)["gpu"])
+
+
+class TestScore(unittest.TestCase):
+    def annonce(self, titre, prix):
+        return {"id": "1", "lien": "x", "titre": titre, "prix": prix, "description": ""}
+
+    def test_bonne_affaire(self):
+        r = evaluer(self.annonce("PC gamer RTX 3060 Ryzen 5 5600", 300), PRIX)
+        self.assertEqual(r["revente"], 200 + 170 + 80)
+        self.assertEqual(r["marge"], 450 - 300 - 50)
+        self.assertEqual(r["score"], 33)  # 300/450 = 67 % -> 33 points
+        self.assertEqual(r["alertes"], [])
+
+    def test_trop_cher(self):
+        self.assertIsNone(evaluer(self.annonce("PC RTX 3060 Ryzen 5 5600", 350), PRIX))  # 78 %
+
+    def test_exclusions(self):
+        for titre in ["PC RTX 3070 HS", "PC portable RTX 3060", "PC RTX 3060 pour pièces", "PC gamer i5 10400f"]:
+            self.assertIsNone(evaluer(self.annonce(titre, 150), PRIX), titre)
+
+    def test_alertes_baissent_le_score(self):
+        r = evaluer(self.annonce("PC HP Omen RTX 3070 ancienne rig de minage", 200), PRIX)
+        self.assertEqual(len(r["alertes"]), 3)  # marque, minage, processeur inconnu
+        self.assertEqual(r["score"], round(100 * (1 - 200 / 470)) - 30)
+
+
+class TestEmail(unittest.TestCase):
+    def test_extraction(self):
+        html = """<p>Nouvelles annonces pour votre recherche</p>
+        <a href="https://click.example.com/?u=https%3A%2F%2Fwww.leboncoin.fr%2Fad%2Fordinateurs%2F2891234567">
+          <img src="x.jpg"></a>
+        <a href="https://www.leboncoin.fr/ad/ordinateurs/2891234567">PC Gamer RTX 3060 Ryzen 5 5600</a>
+        <span>1 050 €</span><span>Lyon 69003</span>
+        <a href="https://www.leboncoin.fr/ordinateurs/2899999999.htm">Tour RX 6600</a><span>250 €</span>
+        <a href="https://www.leboncoin.fr/compte/desinscription">Se désinscrire</a><p>HP partenaires</p>"""
+        a, b = extraire_annonces(html)
+        self.assertEqual((a["id"], a["titre"], a["prix"]), ("2891234567", "PC Gamer RTX 3060 Ryzen 5 5600", 1050))
+        self.assertIn("Lyon", a["description"])
+        self.assertEqual((b["id"], b["prix"]), ("2899999999", 250))
+        self.assertNotIn("HP", b["description"])  # le pied de page n'est pas collé à l'annonce
+
+
+if __name__ == "__main__":
+    unittest.main()
