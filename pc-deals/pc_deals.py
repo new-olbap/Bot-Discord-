@@ -41,6 +41,8 @@ ALERTES = {
     "envoi uniquement": "envoi uniquement : risque d'arnaque, préfère la remise en main propre",
     "livraison uniquement": "livraison uniquement : risque d'arnaque, préfère la remise en main propre",
 }
+# En plus, pour les pièces seules : mémoire de portable ou de serveur, accessoires de carte graphique.
+EXCLUS_PIECES = ["sodimm", "so dimm", "ecc", "serveur", "waterblock", "backplate"]
 PRIX_SUSPECT = 150  # en dessous, souvent une arnaque ou un PC incomplet
 
 
@@ -71,12 +73,14 @@ def motif(nom):
 
 
 def charger_prix(chemin=ICI / "prix.csv"):
-    prix = {"gpu": {}, "cpu": {}, "veille": {}}
+    prix = {"gpu": {}, "cpu": {}, "veille": {}, "piece": {}, "compatible": {}}
     with open(chemin, encoding="utf-8") as f:
         for ligne in csv.reader((l for l in f if not l.startswith("#")), delimiter=";"):
-            if len(ligne) != 3 or ligne[0] == "type":
+            if len(ligne) < 3 or ligne[0] == "type":
                 continue
-            type_, nom, valeur = ligne
+            type_, nom, valeur, *compatible = ligne
+            if compatible:
+                prix["compatible"][nom] = compatible[0]
             if type_ == "base":
                 prix["base"] = int(valeur)
             else:
@@ -117,6 +121,45 @@ def evaluer(annonce, prix, seuil=0.70, cout_upgrade=50):
             "score": max(0, min(100, score)), "alertes": alertes}
 
 
+def est_piece(annonce, prix):
+    """Vrai si l'annonce vend une pièce seule, et pas un PC complet."""
+    categorie = annonce.get("categorie", "ordinateurs")
+    if categorie == "ordinateurs" and all(detecter(annonce["titre"], prix).values()):
+        return False  # carte graphique + processeur dans Ordinateurs : c'est un PC
+    titre = re.sub(r"\bpour (?:pc|ordinateur|tour)\b", "", normaliser(annonce["titre"])).strip()
+    piece = re.search(r"\b(?:carte graphique|processeur|carte mere|alimentation|alim|barrettes?|memoire vive)\b"
+                      r"|^(?:ram|ddr\d|gpu|cpu|ssd|nvme|kit ram|kit ddr\d)\b", titre)
+    pc = re.search(r"\b(?:pc|tour|ordinateur|ordi|setup|config|configuration|unite centrale)\b", titre)
+    if piece or pc:  # le premier mot cité est ce qui est vendu : "PC avec carte graphique" / "alimentation PC"
+        return bool(piece) and (not pc or piece.start() < pc.start())
+    return categorie not in ("ordinateurs", "vi")
+
+
+def limite_piece(annonce, prix, seuil=0.70):
+    """(prix d'achat maximum, nom) de la pièce reconnue, ou None."""
+    texte = f"{annonce['titre']} {annonce.get('description', '')}"
+    colle = normaliser(texte).replace(" ", "")
+    # shortcut: un lot de plusieurs pièces est jugé sur la plus chère seulement, à additionner si on en rate trop
+    limites = [(round(seuil * prix[t][nom]), nom) for t, nom in detecter(texte, prix).items() if nom]
+    limites += [(maxi, nom) for nom, maxi in prix["piece"].items() if all(mot in colle for mot in nom.split())]
+    return max(limites, default=None)
+
+
+def evaluer_piece(annonce, prix, seuil=0.70):
+    norm = normaliser(f"{annonce['titre']} {annonce.get('description', '')}")
+    limite = limite_piece(annonce, prix, seuil)
+    if annonce.get("prix") is None or not limite or any(contient(norm, m) for m in EXCLUS + EXCLUS_PIECES):
+        return None
+    maxi, nom = limite
+    if annonce["prix"] > maxi:
+        return None
+    alertes = sorted({ALERTES[m] for m in ("minage", "mining") if contient(norm, m)})
+    if annonce["prix"] < maxi / 2:
+        alertes.append("prix très bas : vérifie que ce n'est pas une arnaque")
+    return {**annonce, "piece": nom, "prix_max": maxi, "compatible": prix["compatible"].get(nom, "à vérifier"),
+            "alertes": alertes, "score": round(100 * (1 - annonce["prix"] / maxi))}
+
+
 def veiller(annonce, prix):
     """Mode simple pour écrans, périphériques, etc. : un mot-clé de la veille + un prix maximum, sans calcul de marge."""
     norm = normaliser(f"{annonce['titre']} {annonce.get('description', '')}")
@@ -132,6 +175,8 @@ def veiller(annonce, prix):
 
 
 def analyser(annonce, prix, seuil=0.70, cout_upgrade=50):
+    if est_piece(annonce, prix):
+        return evaluer_piece(annonce, prix, seuil) or veiller(annonce, prix)
     return evaluer(annonce, prix, seuil, cout_upgrade) or veiller(annonce, prix)
 
 
@@ -140,8 +185,11 @@ def raison(annonce, prix, seuil=0.70):
     texte = f"{annonce['titre']} {annonce.get('description', '')}"
     if annonce.get("prix") is None:
         return "prix non trouvé"
-    if mot := next((m for m in EXCLUS if contient(normaliser(texte), m)), None):
+    piece = est_piece(annonce, prix)
+    if mot := next((m for m in EXCLUS + EXCLUS_PIECES * piece if contient(normaliser(texte), m)), None):
         return f"mot exclu : {mot}"
+    if piece and (limite := limite_piece(annonce, prix, seuil)):
+        return f"trop cher : max {limite[0]} € pour {limite[1].upper()} seul(e)"
     pieces = detecter(texte, prix)
     if not pieces["gpu"]:
         return "aucune pièce reconnue ou prix trop haut, à regarder toi-même"
@@ -167,7 +215,7 @@ class _Flux(HTMLParser):
 
 
 # /ad/ordinateurs/2891234567 (nouveau format) ou /ordinateurs/2891234567.htm (ancien)
-RE_ANNONCE = re.compile(r"leboncoin\.fr/(?:ad/)?[a-z_]+/(\d{6,})")
+RE_ANNONCE = re.compile(r"leboncoin\.fr/(?:ad/)?([a-z_]+)/(\d{6,})")
 RE_PRIX = re.compile(r"(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:[.,]\d{2})?\s*€")
 
 
@@ -189,8 +237,10 @@ def extraire_annonces(html):
         if genre == "lien":
             m = RE_ANNONCE.search(unquote(unquote(valeur)))
             if m:
-                courante = annonces.setdefault(m.group(1), {
-                    "id": m.group(1), "lien": f"https://www.leboncoin.fr/ad/ordinateurs/{m.group(1)}", "morceaux": []})
+                categorie, id_ = m.groups()
+                courante = annonces.setdefault(id_, {
+                    "id": id_, "categorie": categorie, "morceaux": [],
+                    "lien": f"https://www.leboncoin.fr/ad/{'ordinateurs' if categorie == 'vi' else categorie}/{id_}"})
             else:
                 courante = None  # autre lien (pied de page, désinscription…) : fin du bloc
             continue
@@ -243,6 +293,14 @@ def lire_gmail(env, marquer_lu):
 # ---------- Discord ----------
 
 def message_discord(a):
+    if "piece" in a:
+        champs = [{"name": "Prix", "value": f"{a['prix']} €", "inline": True},
+                  {"name": "Pièce seule", "value": f"{a['piece'].upper()} (max {a['prix_max']} €)", "inline": True},
+                  {"name": "Compatible avec", "value": a["compatible"]}]
+        if a["alertes"]:
+            champs.append({"name": "⚠️ À vérifier", "value": "\n".join(f"• {x}" for x in a["alertes"])})
+        return {"embeds": [{"title": a["titre"][:250], "url": a["lien"], "description": a["description"][:1000],
+                            "color": 0x9B59B6, "fields": champs}]}
     if "veille" in a:
         return {"embeds": [{
             "title": a["titre"][:250], "url": a["lien"], "description": a["description"][:1000], "color": 0x3498DB,

@@ -82,6 +82,44 @@ class TestVeille(unittest.TestCase):
         self.assertNotIn("veille", r)
 
 
+class TestPieces(unittest.TestCase):
+    def annonce(self, titre, prix, categorie="accessoires_informatique"):
+        return {"id": "1", "lien": "x", "titre": titre, "prix": prix, "description": titre, "categorie": categorie}
+
+    def test_pieces_reconnues(self):
+        for titre, prix, nom in [
+            ("MSI RTX 3060 Ventus 12Go", 100, "rtx 3060"), ("Carte graphique RTX 3070 pour PC gamer", 150, "rtx 3070"),
+            ("Processeur AMD Ryzen 5 5600", 50, "ryzen 5 5600"), ("RAM Corsair Vengeance DDR4 16 Go", 60, "ddr4 16go"),
+            ("Carte mère MSI B550 Tomahawk", 55, "b550"), ("Alimentation PC Corsair 750W", 40, "alim 750w"),
+        ]:
+            r = analyser(self.annonce(titre, prix), PRIX)
+            self.assertEqual((r or {}).get("piece"), nom, titre)
+            self.assertIn(r["compatible"], str(message_discord(r)))
+        self.assertIn("AM4", analyser(self.annonce("Processeur Ryzen 5 5600", 50), PRIX)["compatible"])
+
+    def test_piece_jamais_notee_comme_un_pc(self):
+        a = self.annonce("Carte graphique RTX 3060", 250, "ordinateurs")
+        self.assertIsNone(analyser(a, PRIX))  # 250 € serait une bonne affaire pour un PC, pas pour la carte seule
+        self.assertIn("max 119 €", raison(a, PRIX))
+
+    def test_pc_reste_un_pc(self):
+        for titre, cat in [("PC gamer carte graphique RTX 3060 Ryzen 5 5600", "accessoires_informatique"),
+                           ("Processeur Ryzen 5 5600 RTX 3060 tour complète", "ordinateurs"), ("Tour RTX 3060", "ordinateurs")]:
+            self.assertIn("revente", analyser(self.annonce(titre, 250, cat), PRIX), titre)
+
+    def test_pieces_ecartees(self):
+        for titre in ["RAM DDR4 16Go SODIMM", "Barrette DDR4 32Go ECC", "Waterblock RTX 3080", "Carte graphique RTX 3060 HS"]:
+            self.assertIsNone(analyser(self.annonce(titre, 40), PRIX), titre)
+
+    def test_grille_sans_colonne_en_trop(self):
+        lignes = [l for l in (pc_deals.ICI / "prix.csv").read_text(encoding="utf-8").splitlines() if not l.startswith("#")]
+        self.assertEqual([l for l in lignes if l.count(";") > 3], [])
+        self.assertIn("DDR4", PRIX["compatible"]["i5 12400f"])
+
+    def test_ecran_reste_en_veille(self):
+        self.assertEqual(analyser(self.annonce("Ecran 144hz", 60), PRIX)["veille"], "écran 144hz")
+
+
 class TestRecap(unittest.TestCase):
     def annonce(self, titre, prix, id_="1"):
         return {"id": id_, "lien": f"https://lbc/{id_}", "titre": titre, "prix": prix, "description": ""}
@@ -129,7 +167,7 @@ class TestEmail(unittest.TestCase):
         a, b = extraire_annonces(html)
         self.assertEqual((a["id"], a["titre"], a["prix"]), ("2891234567", "PC Gamer RTX 3060 Ryzen 5 5600", 1050))
         self.assertIn("Lyon", a["description"])
-        self.assertEqual((b["id"], b["prix"]), ("2899999999", 250))
+        self.assertEqual((b["id"], b["prix"], b["categorie"]), ("2899999999", 250, "ordinateurs"))
         self.assertNotIn("HP", b["description"])  # le pied de page n'est pas collé à l'annonce
 
 

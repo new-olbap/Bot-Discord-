@@ -1,60 +1,60 @@
-type;nom;prix
+type;nom;prix;compatible avec
 # Prix de revente estimés (en euros) de ce que chaque pièce apporte à un PC complet.
 # Valeurs de départ À VÉRIFIER : corrige-les avec ce que tu vends vraiment.
 # "base" = boîtier + alim + carte mère + 16 Go RAM + SSD (après tes améliorations).
 base;base;200
-gpu;rtx 3060 ti;200
-gpu;rtx 3060;170
-gpu;rtx 4080;650
-gpu;rtx 4070 ti;480
-gpu;rtx 4070 super;450
-gpu;rtx 4070;380
-gpu;rtx 4060 ti;260
-gpu;rtx 3090;500
-gpu;rtx 3080 ti;380
-gpu;rtx 3080;320
-gpu;rtx 3070 ti;260
-gpu;rtx 3070;230
-gpu;rtx 4060;210
-gpu;rx 7800 xt;380
-gpu;rx 7700 xt;300
-gpu;rx 7600;190
-gpu;rx 6900 xt;360
-gpu;rx 6800 xt;320
-gpu;rx 6800;280
-gpu;rx 6750 xt;230
-gpu;rx 6700 xt;210
-gpu;rx 6650 xt;170
-gpu;rx 6600;140
-gpu;rtx 2070 super;190
-gpu;rtx 2070;160
-gpu;rtx 2060 super;150
-gpu;rtx 2060;120
-gpu;gtx 1080;130
-gpu;gtx 1660 ti;100
-gpu;gtx 1660 super;90
-gpu;gtx 1660;80
-gpu;gtx 1070;80
-gpu;rx 580;60
-gpu;gtx 1650;55
-gpu;gtx 1060;50
-gpu;rx 570;45
-cpu;ryzen 7 7800x3d;300
-cpu;ryzen 5 7600;140
-cpu;ryzen 7 5800x3d;200
-cpu;ryzen 7 5800x;120
-cpu;ryzen 7 5700x;110
-cpu;ryzen 5 5600;80
-cpu;ryzen 5 3600;50
-cpu;i5 13600k;190
-cpu;i7 12700k;170
-cpu;i5 14400f;130
-cpu;i5 13400f;120
-cpu;i5 12400f;90
-cpu;i5 10400f;50
+gpu;rtx 3060 ti;200;alimentation de 600 W minimum
+gpu;rtx 3060;170;alimentation de 550 W minimum
+gpu;rtx 4080;650;alimentation de 750 W minimum
+gpu;rtx 4070 ti;480;alimentation de 700 W minimum
+gpu;rtx 4070 super;450;alimentation de 650 W minimum
+gpu;rtx 4070;380;alimentation de 650 W minimum
+gpu;rtx 4060 ti;260;alimentation de 550 W minimum
+gpu;rtx 3090;500;alimentation de 750 W minimum
+gpu;rtx 3080 ti;380;alimentation de 750 W minimum
+gpu;rtx 3080;320;alimentation de 750 W minimum
+gpu;rtx 3070 ti;260;alimentation de 750 W minimum
+gpu;rtx 3070;230;alimentation de 650 W minimum
+gpu;rtx 4060;210;alimentation de 550 W minimum
+gpu;rx 7800 xt;380;alimentation de 700 W minimum
+gpu;rx 7700 xt;300;alimentation de 700 W minimum
+gpu;rx 7600;190;alimentation de 550 W minimum
+gpu;rx 6900 xt;360;alimentation de 850 W minimum
+gpu;rx 6800 xt;320;alimentation de 750 W minimum
+gpu;rx 6800;280;alimentation de 650 W minimum
+gpu;rx 6750 xt;230;alimentation de 650 W minimum
+gpu;rx 6700 xt;210;alimentation de 650 W minimum
+gpu;rx 6650 xt;170;alimentation de 500 W minimum
+gpu;rx 6600;140;alimentation de 500 W minimum
+gpu;rtx 2070 super;190;alimentation de 650 W minimum
+gpu;rtx 2070;160;alimentation de 550 W minimum
+gpu;rtx 2060 super;150;alimentation de 550 W minimum
+gpu;rtx 2060;120;alimentation de 500 W minimum
+gpu;gtx 1080;130;alimentation de 500 W minimum
+gpu;gtx 1660 ti;100;alimentation de 450 W minimum
+gpu;gtx 1660 super;90;alimentation de 450 W minimum
+gpu;gtx 1660;80;alimentation de 450 W minimum
+gpu;gtx 1070;80;alimentation de 500 W minimum
+gpu;rx 580;60;alimentation de 500 W minimum
+gpu;gtx 1650;55;alimentation de 300 W minimum
+gpu;gtx 1060;50;alimentation de 400 W minimum
+gpu;rx 570;45;alimentation de 450 W minimum
+cpu;ryzen 7 7800x3d;300;carte mère AM5 (B650) + RAM DDR5, très chère en ce moment
+cpu;ryzen 5 7600;140;carte mère AM5 (B650) + RAM DDR5, très chère en ce moment
+cpu;ryzen 7 5800x3d;250;carte mère AM4 (B450, B550, X570) + RAM DDR4
+cpu;ryzen 7 5800x;120;carte mère AM4 (B450, B550, X570) + RAM DDR4
+cpu;ryzen 7 5700x;110;carte mère AM4 (B450, B550, X570) + RAM DDR4
+cpu;ryzen 5 5600;80;carte mère AM4 (B450, B550, X570) + RAM DDR4
+cpu;ryzen 5 3600;50;carte mère AM4 (B450, B550, X570) + RAM DDR4
+cpu;i5 13600k;190;carte mère LGA1700 (B660, B760), prends la version DDR4
+cpu;i7 12700k;170;carte mère LGA1700 (B660, B760), prends la version DDR4
+cpu;i5 14400f;130;carte mère LGA1700 (B660, B760), prends la version DDR4
+cpu;i5 13400f;120;carte mère LGA1700 (B660, B760), prends la version DDR4
+cpu;i5 12400f;90;carte mère LGA1700 (B660, B760), prends la version DDR4
+cpu;i5 10400f;50;carte mère LGA1200 (B460, B560) + RAM DDR4
 # Processeur non trouvé dans l'annonce : on compte une valeur prudente.
 cpu;inconnu;40
-# Veille : écrans, périphériques, PC de bureau à transformer. Posté si le mot-clé est dans l'annonce
+# Veille : écrans et périphériques. Posté si le mot-clé est dans l'annonce
 # et si le prix est inférieur ou égal au prix indiqué (prix d'achat maximum, sans calcul de marge).
 veille;écran 144hz;90
 veille;écran 165hz;110
@@ -67,6 +67,16 @@ veille;logitech g pro;50
 veille;razer;40
 veille;blackwidow;40
 veille;lot gaming;60
-veille;optiplex;80
-veille;elitedesk;80
-veille;thinkcentre;80
+# Pièces seules : prix d'achat maximum. Les cartes graphiques et processeurs seuls utilisent les lignes gpu et cpu
+# ci-dessus : l'outil accepte jusqu'à SEUIL (70 %) de leur prix.
+piece;ddr4 32go;130;AM4, et LGA1700/LGA1200 en version DDR4
+piece;ddr4 16go;70;AM4, et LGA1700/LGA1200 en version DDR4
+piece;x570;70;Ryzen 3000 et 5000 + RAM DDR4
+piece;b550;60;Ryzen 3000 et 5000 + RAM DDR4
+piece;b450;45;Ryzen 3000, et 5000 après mise à jour du BIOS + RAM DDR4
+piece;b760;70;Intel 12e à 14e génération, vérifie que c'est la version DDR4
+piece;b660;60;Intel 12e à 14e génération, vérifie que c'est la version DDR4
+piece;alim 850w;60;toutes les cartes graphiques de la grille
+piece;alim 750w;45;jusqu'à une RTX 3080 ou RX 6800 XT
+piece;alim 650w;35;jusqu'à une RTX 3070 ou RX 6700 XT
+piece;nvme 1to;50;carte mère avec port M.2 (AM4, LGA1200, LGA1700)
