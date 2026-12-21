@@ -1,7 +1,12 @@
 """Lancer : python -m unittest   (depuis le dossier pc-deals)"""
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
-from pc_deals import analyser, charger_prix, detecter, evaluer, extraire_annonces, message_discord
+import pc_deals
+from pc_deals import (analyser, charger_prix, detecter, evaluer, extraire_annonces, message_discord,
+                      messages_recap, raison)
 
 PRIX = charger_prix()
 
@@ -75,6 +80,41 @@ class TestVeille(unittest.TestCase):
     def test_pc_prioritaire(self):
         r = analyser(self.annonce("PC gamer RTX 3060 Ryzen 5 5600 + clavier razer", 300), PRIX)
         self.assertNotIn("veille", r)
+
+
+class TestRecap(unittest.TestCase):
+    def annonce(self, titre, prix, id_="1"):
+        return {"id": id_, "lien": f"https://lbc/{id_}", "titre": titre, "prix": prix, "description": ""}
+
+    def test_raisons(self):
+        self.assertIn("aucune pièce", raison(self.annonce("Pc gamer", 450), PRIX))
+        self.assertIn("max 315 €", raison(self.annonce("PC RTX 3060 Ryzen 5 5600", 340), PRIX))
+        self.assertIn("hs", raison(self.annonce("PC RTX 3060 HS", 100), PRIX))
+        self.assertIn("prix", raison(self.annonce("PC RTX 3060", None), PRIX))
+
+    def test_messages_sous_la_limite_discord(self):
+        msgs = messages_recap([self.annonce("Pc gamer " + "x" * 300, 450, str(i)) for i in range(60)], PRIX)
+        self.assertGreater(len(msgs), 1)
+        self.assertTrue(all(len(m["content"]) <= 2000 for m in msgs))
+        self.assertEqual(sum(m["content"].count("https://lbc/") for m in msgs), 60)
+
+    def test_deux_passages(self):
+        """Même annonce dans deux emails : un seul message, et rien au passage suivant."""
+        bonne, vague = self.annonce("PC RTX 3060 Ryzen 5 5600", 300, "1"), self.annonce("Pc gamer", 450, "2")
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(pc_deals, "lire_env", return_value={"DISCORD_WEBHOOK_URL": "x"}), \
+                mock.patch.object(pc_deals, "charger_prix", return_value=PRIX), \
+                mock.patch.object(pc_deals, "ICI", Path(d)), \
+                mock.patch.object(pc_deals, "lire_gmail", return_value=([bonne, bonne, vague], lambda: None)), \
+                mock.patch.object(pc_deals, "poster_discord") as poster, \
+                mock.patch("time.sleep"), mock.patch("builtins.print"):
+            pc_deals.main([])
+            self.assertEqual(poster.call_count, 2)  # la bonne affaire + le récapitulatif
+            pc_deals.main([])
+            self.assertEqual(poster.call_count, 2)
+            vague["prix"] = 400  # baisse de prix : on en reparle
+            pc_deals.main([])
+            self.assertEqual(poster.call_count, 3)
 
 
 class TestEmail(unittest.TestCase):
