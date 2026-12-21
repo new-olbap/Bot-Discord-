@@ -2,7 +2,7 @@
 
 Usage :
     python pc_deals.py              # lit Gmail et poste sur Discord
-    python pc_deals.py --essai      # lit Gmail, affiche dans le terminal sans poster ni marquer lu
+    python pc_deals.py --essai      # lit Gmail, affiche chaque décision sans rien poster
     python pc_deals.py --eml x.eml  # teste sur un email téléchargé (affiche seulement)
 """
 import csv
@@ -12,9 +12,11 @@ import json
 import re
 import sys
 import time
+import traceback
 import unicodedata
 import urllib.error
 import urllib.request
+from datetime import date, datetime, timedelta
 from email.policy import default as email_policy
 from html.parser import HTMLParser
 from pathlib import Path
@@ -133,6 +135,20 @@ def analyser(annonce, prix, seuil=0.70, cout_upgrade=50):
     return evaluer(annonce, prix, seuil, cout_upgrade) or veiller(annonce, prix)
 
 
+def raison(annonce, prix, seuil=0.70):
+    """Pourquoi analyser() a écarté cette annonce, en quelques mots."""
+    texte = f"{annonce['titre']} {annonce.get('description', '')}"
+    if annonce.get("prix") is None:
+        return "prix non trouvé"
+    if mot := next((m for m in EXCLUS if contient(normaliser(texte), m)), None):
+        return f"mot exclu : {mot}"
+    pieces = detecter(texte, prix)
+    if not pieces["gpu"]:
+        return "aucune pièce reconnue ou prix trop haut, à regarder toi-même"
+    revente = prix["base"] + prix["gpu"][pieces["gpu"]] + prix["cpu"][pieces["cpu"] or "inconnu"]
+    return f"trop cher : max {round(revente * seuil)} € pour une {pieces['gpu'].upper()}"
+
+
 # ---------- Lecture des emails ----------
 
 class _Flux(HTMLParser):
@@ -207,7 +223,8 @@ def lire_gmail(env, marquer_lu):
     imap = imaplib.IMAP4_SSL("imap.gmail.com")
     imap.login(env["GMAIL_USER"], env["GMAIL_APP_PASSWORD"])
     imap.select(f'"{env.get("GMAIL_LABEL", "lbc-alertes")}"')
-    _, data = imap.search(None, "UNSEEN")
+    # Les 2 derniers jours, lus ou non : un email que tu ouvres toi-même compte aussi. vus.txt évite les doublons.
+    _, data = imap.search(None, "SINCE", f"{date.today() - timedelta(days=2):%d-%b-%Y}")
     ids = data[0].split()
     annonces = []
     for num in ids:
@@ -247,6 +264,19 @@ def message_discord(a):
         "title": a["titre"][:250], "url": a["lien"], "description": a["description"][:1000],
         "color": couleur, "fields": champs,
     }]}
+
+
+def messages_recap(ecartees, prix, seuil=0.70):
+    """Annonces écartées, en messages Discord de 2000 caractères maximum."""
+    messages, texte = [], f"**{len(ecartees)} annonce(s) lue(s) mais écartée(s)**"
+    for a in ecartees:
+        ligne = f"\n• [{a['titre'][:80]}](<{a['lien']}>) · {a['prix']} € · {raison(a, prix, seuil)}"
+        if len(texte) + len(ligne) > 2000:
+            messages.append(texte)
+            texte = ""
+        texte += ligne
+    # 4096 = message silencieux : seules les bonnes affaires font sonner le téléphone
+    return [{"content": t, "flags": 4096, "allowed_mentions": {"parse": []}} for t in [*messages, texte]]
 
 
 def poster_discord(url, contenu):
@@ -290,13 +320,21 @@ def main(args):
     else:
         annonces, fini = lire_gmail(env, marquer_lu=not essai)
 
+    annonces = list({a["id"]: a for a in annonces}.values())  # la même annonce arrive par plusieurs alertes
     print(f"{len(annonces)} annonce(s) trouvée(s) dans les emails")
-    bonnes = [r for a in annonces if a["id"] not in vus and (r := analyser(a, prix, seuil, cout))]
+    bonnes, ecartees = [], []
+    for a in annonces:
+        if a["id"] in vus:
+            continue
+        if r := analyser(a, prix, seuil, cout):
+            bonnes.append(r)
+        elif f"{a['id']}:{a['prix']}" not in vus:  # le prix compte : une baisse remet l'annonce en jeu
+            ecartees.append(a)
     bonnes.sort(key=lambda a: a["score"], reverse=True)
     for a in annonces:
         if essai:
             r = analyser(a, prix, seuil, cout)
-            print(f"- {a['titre']} | {a['prix']} € | {'RETENUE score ' + str(r['score']) if r else 'ignorée'}")
+            print(f"- {a['titre']} | {a['prix']} € | {'RETENUE score ' + str(r['score']) if r else raison(a, prix, seuil)}")
     for a in bonnes:
         if essai:
             continue
@@ -304,9 +342,24 @@ def main(args):
         with open(vus_fichier, "a") as f:  # noté tout de suite : pas de doublon si ça plante après
             f.write(a["id"] + "\n")
         time.sleep(1)
+    if ecartees and not essai:
+        for m in messages_recap(ecartees, prix, seuil):
+            poster_discord(env["DISCORD_WEBHOOK_URL"], m)
+            time.sleep(1)
+        with open(vus_fichier, "a") as f:
+            f.writelines(f"{a['id']}:{a['prix']}\n" for a in ecartees)
     fini()  # emails marqués lus seulement si tout s'est bien passé
-    print(f"{len(bonnes)} bonne(s) affaire(s) {'retenue(s)' if essai else 'postée(s) sur Discord'}")
+    bilan = f"{len(bonnes)} bonne(s) affaire(s) {'retenue(s)' if essai else 'postée(s) sur Discord'}"
+    print(bilan)
+    return f"{len(annonces)} annonce(s) lue(s), {bilan}, {len(ecartees)} écartée(s)"
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    # La tâche planifiée tourne sans fenêtre : journal.txt garde le résultat (ou l'erreur) du dernier passage.
+    try:
+        bilan = main(sys.argv[1:])
+    except BaseException:
+        bilan = traceback.format_exc()
+        raise
+    finally:
+        (ICI / "journal.txt").write_text(f"{datetime.now():%d/%m/%Y %H:%M}\n{bilan}\n", encoding="utf-8")

@@ -70,4 +70,5 @@ schtasks /Create /SC MINUTE /MO 20 /TN "PC Deals" /TR "pyw C:\Users\TOI\first_co
 
 ## Limites connues
 - Les emails d'alerte ne contiennent souvent que le titre et le prix. Le texte envoyé sur Discord est celui de l'email, pas la description complète de l'annonce (aller la chercher sur le site, ce serait du scraping). Un titre vague comme « PC gamer » ne sera donc pas détecté.
-- La lecture des emails a été testée sur un email imité. Au premier vrai email, lance `--essai` : si les annonces sortent mal, envoie-moi l'email (`--eml`) pour que j'ajuste.
+- L'outil relit les emails des 2 derniers jours, lus ou non. Si le PC reste éteint plus longtemps, les emails plus anciens sont ignorés.
+- Les annonces écartées arrivent sur Discord dans un message silencieux, avec la raison. `journal.txt` contient le résultat (ou l'erreur) du dernier passage.
