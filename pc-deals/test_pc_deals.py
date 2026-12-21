@@ -29,6 +29,11 @@ class TestDetection(unittest.TestCase):
         self.assertEqual(detecter("PC GTX 1660 6Go", PRIX)["gpu"], "gtx 1660")
         self.assertEqual(detecter("PC RTX 2070 Super", PRIX)["gpu"], "rtx 2070 super")
         self.assertEqual(detecter("PC RTX 2070", PRIX)["gpu"], "rtx 2070")
+        self.assertEqual(detecter("PC i5 6600 GTX 1060", PRIX)["gpu"], "gtx 1060")  # pas une RX 6600
+        self.assertEqual(detecter("PC Ryzen 5 7600 RTX 4070", PRIX), {"gpu": "rtx 4070", "cpu": "ryzen 5 7600"})
+        self.assertEqual(detecter("PC RTX 3070 Ti i7-12700K", PRIX), {"gpu": "rtx 3070 ti", "cpu": "i7 12700k"})
+        self.assertEqual(detecter("PC RX 6800 XT Ryzen 7 5800X3D", PRIX), {"gpu": "rx 6800 xt", "cpu": "ryzen 7 5800x3d"})
+        self.assertEqual(detecter("PC RTX 4070 Super Ryzen 5800X", PRIX), {"gpu": "rtx 4070 super", "cpu": "ryzen 7 5800x"})
 
 
 class TestScore(unittest.TestCase):
