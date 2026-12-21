@@ -57,8 +57,8 @@ def motif(nom):
     t = nom.split()
     if t[0] == "ryzen":  # "ryzen 5 5600", "r5 5600", "ryzen 5600x"
         debut, reste = rf"(?:ryzen\s*{t[1]}|r{t[1]}|ryzen)\s*", t[2:]
-    else:  # marque facultative ("3060" seul), sauf modèle à 3 chiffres : "580" seul serait pris dans "580 €"
-        debut, reste = rf"(?:{t[0]}\s*){'' if len(t[1]) < 4 else '?'}", t[1:]
+    else:  # marque facultative ("3060" seul), sauf "580" seul (un prix) et les RX ("i5 6600" n'est pas une RX 6600)
+        debut, reste = rf"(?:{t[0]}\s*){'' if len(t[1]) < 4 or t[0] == 'rx' else '?'}", t[1:]
     corps = r"\s*".join(reste)
     if re.fullmatch(r"\d+f", reste[-1]):  # "12400f" accepte aussi "12400"
         corps = corps[:-1] + "f?"

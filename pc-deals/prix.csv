@@ -5,8 +5,24 @@ type;nom;prix
 base;base;200
 gpu;rtx 3060 ti;200
 gpu;rtx 3060;170
+gpu;rtx 4080;650
+gpu;rtx 4070 ti;480
+gpu;rtx 4070 super;450
+gpu;rtx 4070;380
+gpu;rtx 4060 ti;260
+gpu;rtx 3090;500
+gpu;rtx 3080 ti;380
+gpu;rtx 3080;320
+gpu;rtx 3070 ti;260
 gpu;rtx 3070;230
 gpu;rtx 4060;210
+gpu;rx 7800 xt;380
+gpu;rx 7700 xt;300
+gpu;rx 7600;190
+gpu;rx 6900 xt;360
+gpu;rx 6800 xt;320
+gpu;rx 6800;280
+gpu;rx 6750 xt;230
 gpu;rx 6700 xt;210
 gpu;rx 6650 xt;170
 gpu;rx 6600;140
@@ -23,8 +39,17 @@ gpu;rx 580;60
 gpu;gtx 1650;55
 gpu;gtx 1060;50
 gpu;rx 570;45
+cpu;ryzen 7 7800x3d;300
+cpu;ryzen 5 7600;140
+cpu;ryzen 7 5800x3d;200
+cpu;ryzen 7 5800x;120
+cpu;ryzen 7 5700x;110
 cpu;ryzen 5 5600;80
 cpu;ryzen 5 3600;50
+cpu;i5 13600k;190
+cpu;i7 12700k;170
+cpu;i5 14400f;130
+cpu;i5 13400f;120
 cpu;i5 12400f;90
 cpu;i5 10400f;50
 # Processeur non trouvé dans l'annonce : on compte une valeur prudente.
@@ -40,6 +65,8 @@ veille;souris gamer;25
 veille;casque gamer;30
 veille;logitech g pro;50
 veille;razer;40
+veille;blackwidow;40
+veille;lot gaming;60
 veille;optiplex;80
 veille;elitedesk;80
 veille;thinkcentre;80
