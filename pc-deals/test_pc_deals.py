@@ -102,9 +102,18 @@ class TestPieces(unittest.TestCase):
         self.assertIsNone(analyser(a, PRIX))  # 250 € serait une bonne affaire pour un PC, pas pour la carte seule
         self.assertIn("max 119 €", raison(a, PRIX))
 
+    def test_carte_seule_sans_le_mot_carte(self):
+        """Titres de vraies annonces, notées à tort comme des PC : les liens des emails ne donnent pas la bonne catégorie."""
+        for cat in ("ordinateurs", "vi"):
+            for titre, prix in [("MSI Radeon rx 580 8gb", 70), ("Gigabyte RTX 2060 Super 8Go", 200)]:
+                a = self.annonce(titre, prix, cat)
+                self.assertIsNone(analyser(a, PRIX), titre)
+                self.assertIn("seul", raison(a, PRIX))
+
     def test_pc_reste_un_pc(self):
         for titre, cat in [("PC gamer carte graphique RTX 3060 Ryzen 5 5600", "accessoires_informatique"),
-                           ("Processeur Ryzen 5 5600 RTX 3060 tour complète", "ordinateurs"), ("Tour RTX 3060", "ordinateurs")]:
+                           ("Processeur Ryzen 5 5600 RTX 3060 tour complète", "ordinateurs"), ("Tour RTX 3060", "ordinateurs"),
+                           ("RTX 3060 Ryzen 5 5600 16Go", "vi"), ("Ordi gamer RTX 3060", "vi")]:
             self.assertIn("revente", analyser(self.annonce(titre, 250, cat), PRIX), titre)
 
     def test_pieces_ecartees(self):

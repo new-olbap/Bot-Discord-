@@ -123,16 +123,15 @@ def evaluer(annonce, prix, seuil=0.70, cout_upgrade=50):
 
 def est_piece(annonce, prix):
     """Vrai si l'annonce vend une pièce seule, et pas un PC complet."""
-    categorie = annonce.get("categorie", "ordinateurs")
-    if categorie == "ordinateurs" and all(detecter(annonce["titre"], prix).values()):
-        return False  # carte graphique + processeur dans Ordinateurs : c'est un PC
+    if annonce.get("categorie") != "accessoires_informatique" and all(detecter(annonce["titre"], prix).values()):
+        return False  # carte graphique + processeur ensemble : c'est un PC
     titre = re.sub(r"\bpour (?:pc|ordinateur|tour)\b", "", normaliser(annonce["titre"])).strip()
     piece = re.search(r"\b(?:carte graphique|processeur|carte mere|alimentation|alim|barrettes?|memoire vive)\b"
                       r"|^(?:ram|ddr\d|gpu|cpu|ssd|nvme|kit ram|kit ddr\d)\b", titre)
-    pc = re.search(r"\b(?:pc|tour|ordinateur|ordi|setup|config|configuration|unite centrale)\b", titre)
+    pc = re.search(r"\b(?:pc|tour|ordinateur|ordi|gamer|setup|config|configuration|unite centrale)\b", titre)
     if piece or pc:  # le premier mot cité est ce qui est vendu : "PC avec carte graphique" / "alimentation PC"
         return bool(piece) and (not pc or piece.start() < pc.start())
-    return categorie not in ("ordinateurs", "vi")
+    return True  # rien ne dit que c'est un PC : mieux vaut rater une affaire qu'en inventer une
 
 
 def limite_piece(annonce, prix, seuil=0.70):
@@ -428,4 +427,4 @@ if __name__ == "__main__":
         bilan = traceback.format_exc()
         raise
     finally:
-        (ICI / "journal.txt").write_text(f"{datetime.now():%d/%m/%Y %H:%M}\n{bilan}\n", encoding="utf-8")
+        (ICI / "journal.txt").write_text(f"{datetime.now():%d/%m/%Y %H:%M}\n{bilan}\n", encoding="utf-8-sig")
