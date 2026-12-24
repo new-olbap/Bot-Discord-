@@ -180,6 +180,13 @@ def analyser(annonce, prix, seuil=0.70, cout_upgrade=50):
     return evaluer(annonce, prix, seuil, cout_upgrade) or veiller(annonce, prix)
 
 
+def est_top(a):
+    """Vraiment bonne affaire : PC ou pièce à environ la moitié de sa valeur. Pas la veille, qui ne calcule aucune marge."""
+    if "piece" in a:  # score calculé sur le prix maximum (déjà 70 % de la valeur) ; un prix trop bas a une alerte
+        return a["score"] >= 25 and not a["alertes"]
+    return "veille" not in a and a["score"] >= 45
+
+
 def raison(annonce, prix, seuil=0.70):
     """Pourquoi analyser() a écarté cette annonce, en quelques mots."""
     texte = f"{annonce['titre']} {annonce.get('description', '')}"
@@ -307,7 +314,7 @@ def message_discord(a):
             "fields": [{"name": "Prix", "value": f"{a['prix']} €", "inline": True},
                        {"name": "Veille", "value": f"{a['veille']} (max {a['prix_max']} €)", "inline": True}],
         }]}
-    couleur = 0x2ECC71 if a["score"] >= 45 else 0xF1C40F
+    couleur = 0x2ECC71 if est_top(a) else 0xF1C40F
     champs = [
         {"name": "Prix", "value": f"{a['prix']} €", "inline": True},
         {"name": "Revente estimée", "value": f"{a['revente']} €", "inline": True},
@@ -396,7 +403,8 @@ def main(args):
     for a in bonnes:
         if essai:
             continue
-        poster_discord(env["DISCORD_WEBHOOK_URL"], message_discord(a))
+        salon_top = env.get("DISCORD_WEBHOOK_TOP") if est_top(a) else None
+        poster_discord(salon_top or env["DISCORD_WEBHOOK_URL"], message_discord(a))
         with open(vus_fichier, "a") as f:  # noté tout de suite : pas de doublon si ça plante après
             f.write(a["id"] + "\n")
         time.sleep(1)

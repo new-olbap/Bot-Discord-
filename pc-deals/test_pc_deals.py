@@ -120,6 +120,35 @@ class TestPieces(unittest.TestCase):
         self.assertEqual(analyser(self.annonce("Ecran 144hz", 60), PRIX)["veille"], "écran 144hz")
 
 
+class TestSalonTop(unittest.TestCase):
+    ANNONCES = [("PC gamer RTX 3060 Ryzen 5 5600", 200, "ordinateurs", True),   # 44 % de la revente
+                ("PC gamer RTX 3060 Ryzen 5 5600", 300, "ordinateurs", False),  # 67 %
+                ("Carte graphique RTX 3060", 80, "accessoires_informatique", True),
+                ("Carte graphique RTX 3060", 110, "accessoires_informatique", False),
+                ("Carte graphique RTX 3060", 30, "accessoires_informatique", False),  # trop beau : arnaque ?
+                ("Clavier mécanique", 5, "accessoires_informatique", False)]
+
+    def lancer(self, env):
+        annonces = [{"id": str(i), "lien": "x", "titre": t, "prix": p, "description": "", "categorie": c}
+                    for i, (t, p, c, _) in enumerate(self.ANNONCES)]
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pc_deals, "lire_env", return_value=env), \
+                mock.patch.object(pc_deals, "charger_prix", return_value=PRIX), \
+                mock.patch.object(pc_deals, "ICI", Path(d)), \
+                mock.patch.object(pc_deals, "lire_gmail", return_value=(annonces, lambda: None)), \
+                mock.patch.object(pc_deals, "poster_discord") as poster, \
+                mock.patch("time.sleep"), mock.patch("builtins.print"):
+            pc_deals.main([])
+        return [c.args[0] for c in poster.call_args_list]
+
+    def test_deux_salons(self):
+        salons = self.lancer({"DISCORD_WEBHOOK_URL": "normal", "DISCORD_WEBHOOK_TOP": "top"})
+        self.assertEqual((salons.count("top"), salons.count("normal")), (2, 4))
+
+    def test_sans_second_salon(self):
+        for env in ({"DISCORD_WEBHOOK_URL": "normal"}, {"DISCORD_WEBHOOK_URL": "normal", "DISCORD_WEBHOOK_TOP": ""}):
+            self.assertEqual(self.lancer(env), ["normal"] * 6)
+
+
 class TestRecap(unittest.TestCase):
     def annonce(self, titre, prix, id_="1"):
         return {"id": id_, "lien": f"https://lbc/{id_}", "titre": titre, "prix": prix, "description": ""}
