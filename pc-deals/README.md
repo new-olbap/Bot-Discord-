@@ -45,6 +45,7 @@ schtasks /Create /SC MINUTE /MO 20 /TN "PC Deals" /TR "pyw C:\Users\TOI\first_co
 ```
 
 ## Régler l'outil
+- **Salon des très bonnes affaires** : crée un webhook sur un second salon et colle son URL après `DISCORD_WEBHOOK_TOP=` dans le `.env`. Les PC notés 45 ou plus et les pièces à environ la moitié de leur valeur y vont, au lieu du salon habituel. Ligne vide ou absente : tout reste dans le même salon.
 - **`prix.csv`** : les prix de revente. Les valeurs de départ sont **à vérifier**, corrige-les avec tes vraies ventes. Pour ajouter une carte graphique, ajoute une ligne, par exemple `gpu;rx 6600 xt;160`.
 - **La veille** (dans `prix.csv`) : pour les écrans et périphériques. Une ligne `veille;mot-clé;prix maximum` : toute annonce avec ce mot-clé à ce prix ou moins est postée en bleu. Pense à créer l'alerte Leboncoin correspondante.
 - **Les pièces seules** (en bas de `prix.csv`) : une ligne `piece;mot-clé;prix maximum;compatible avec`. Elles sont postées en violet, avec leur compatibilité. Les cartes graphiques et processeurs seuls utilisent les lignes `gpu` et `cpu`.
